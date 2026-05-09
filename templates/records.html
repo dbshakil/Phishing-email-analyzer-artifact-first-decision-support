@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phishing Email Analyzer : artifact first decision support - Records</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <div class="bg-orb bg-orb-a" aria-hidden="true"></div>
+    <div class="bg-orb bg-orb-b" aria-hidden="true"></div>
+
+    <main class="shell" style="grid-template-columns: 1fr; max-width: 1100px;">
+      <section class="panel output-panel">
+        <header class="results-header">
+          <h1>Saved Analysis Records</h1>
+          <p class="muted">Persistent audit history from completed analysis runs.</p>
+          <a class="results-link" href="{{ url_for('index') }}">Back to Analyzer</a>
+        </header>
+
+        {% if records %}
+          {% for record in records %}
+          <article class="analyst-card">
+            <h3>{{ record.risk_level }} - {{ record.risk_score }}/100</h3>
+            <p><strong>Timestamp:</strong> {{ record.timestamp }}</p>
+            {% if record.id %}
+            <p><strong>Record ID:</strong> {{ record.id }}</p>
+            <p><a class="results-link" href="{{ url_for('result_page', record_id=record.id) }}">Open Result Page</a></p>
+            {% endif %}
+            <p><strong>Sender:</strong> {{ record.sender or 'N/A' }}</p>
+            <p><strong>Subject:</strong> {{ record.subject or 'N/A' }}</p>
+            <p>
+              <strong>Evidence:</strong>
+              headers={{ record.evidence.headers_count }},
+              attachments={{ record.evidence.attachments_count }},
+              urls={{ record.evidence.urls_count }}
+            </p>
+
+            <details>
+              <summary>Parsed Payload</summary>
+              <pre>{{ record.payload | tojson(indent=2) }}</pre>
+            </details>
+
+            <details>
+              <summary>Human Report</summary>
+              <pre>{{ record.report }}</pre>
+            </details>
+
+            <details>
+              <summary>Raw Output JSON</summary>
+              <pre>{{ record.results | tojson(indent=2) }}</pre>
+            </details>
+          </article>
+          {% endfor %}
+        {% else %}
+        <div class="placeholder">
+          <h2>No records yet</h2>
+          <p>Run at least one analysis in the main console to populate this page.</p>
+        </div>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>

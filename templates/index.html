@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phishing Email Analyzer : artifact first decision support</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <div class="bg-orb bg-orb-a" aria-hidden="true"></div>
+    <div class="bg-orb bg-orb-b" aria-hidden="true"></div>
+    <main class="shell">
+      <section class="panel input-panel">
+        <header class="hero">
+          <p class="kicker">Security Workbench</p>
+          <h1>Phishing Email Analyzer : artifact first decision support</h1>
+          <p class="muted">
+            Upload suspicious mail evidence, run analysis, and review a clear risk verdict in one place.
+          </p>
+          <div class="quick-links">
+            <a href="{{ url_for('records') }}" target="_blank" rel="noopener noreferrer">Open Records Tab</a>
+          </div>
+        </header>
+
+        <section class="quick-start" aria-label="How to use">
+          <h2>How it works</h2>
+          <ol>
+            <li>Upload one or more attachments, including .eml or .msg when available.</li>
+            <li>Run analysis to extract email content and attachment evidence automatically.</li>
+            <li>Review the result on its own page and revisit it later from the Records tab.</li>
+          </ol>
+        </section>
+
+        <div id="form-status" class="form-status" aria-live="polite" aria-atomic="true"></div>
+
+        <form id="analysis-form" method="post" enctype="multipart/form-data" novalidate>
+          <fieldset>
+            <legend>Attachments</legend>
+            <p class="field-help">This flow is attachment-only. Upload email files or suspicious attachments and the analyzer will parse what it can automatically.</p>
+
+            <label for="attachments">Attachments</label>
+            <input id="attachments" name="attachments" type="file" multiple aria-describedby="attachments-help {% if validation_errors.attachments %}attachments-error{% endif %}" />
+            <small>Supports regular files plus .eml/.msg email files. Uploads are analyzed without execution and deleted after processing.</small>
+            <small id="attachments-help">Limits: 8MB per file, 18MB total uploads, 20MB request.</small>
+            {% if validation_errors.attachments %}
+            <p id="attachments-error" class="inline-error" role="alert">{{ validation_errors.attachments }}</p>
+            {% endif %}
+          </fieldset>
+
+          <div class="toggle-row">
+            <input
+              id="use_external_services"
+              name="use_external_services"
+              type="checkbox"
+              {% if form_data.use_external_services %}checked{% endif %}
+            />
+            <label for="use_external_services">Use external services (Ollama + Browserless) for deeper URL checks</label>
+          </div>
+
+          <button type="submit" id="run-analysis">Run Analysis</button>
+        </form>
+      </section>
+
+      <section class="panel output-panel" aria-live="polite">
+        {% if error %}
+        <div class="error" role="alert">{{ error }}</div>
+        {% endif %}
+        <div class="placeholder">
+          <h2>Results open on a separate page</h2>
+          <p>After upload, the analyzer redirects to a dedicated results URL. Use the Records tab to revisit every saved analysis later.</p>
+          <p><strong>History tab:</strong> <a class="results-link" href="{{ url_for('records') }}" target="_blank" rel="noopener noreferrer">Open Records</a></p>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        const form = document.getElementById("analysis-form");
+        const statusEl = document.getElementById("form-status");
+        const loadingMessages = [
+          "Parsing email content...",
+          "Extracting indicators and metadata...",
+          "Running phishing detection checks...",
+          "Validating URLs and building verdict...",
+          "Finalizing report and structured output..."
+        ];
+        let loadingTimer = null;
+        let loadingIndex = 0;
+
+        function startProgress() {
+          if (!statusEl) return;
+          statusEl.classList.add("active");
+          statusEl.textContent = loadingMessages[0];
+          loadingIndex = 1;
+          loadingTimer = window.setInterval(function () {
+            statusEl.textContent = loadingMessages[loadingIndex % loadingMessages.length];
+            loadingIndex += 1;
+          }, 1000);
+        }
+
+        if (form) {
+          form.addEventListener("submit", function () {
+            startProgress();
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

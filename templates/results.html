@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Phishing Email Analyzer : artifact first decision support - Result</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  </head>
+  <body>
+    <div class="bg-orb bg-orb-a" aria-hidden="true"></div>
+    <div class="bg-orb bg-orb-b" aria-hidden="true"></div>
+    <main class="shell">
+      <section class="panel input-panel">
+        <header class="hero">
+          <p class="kicker">Saved Result</p>
+          <h1>Analysis Outcome</h1>
+          <p class="muted">This page is a permanent record for one completed analysis run.</p>
+          <div class="quick-links">
+            <a href="{{ url_for('index') }}">New Analysis</a>
+            <a href="{{ url_for('records') }}" target="_blank" rel="noopener noreferrer">Open Records Tab</a>
+          </div>
+        </header>
+
+        <fieldset>
+          <legend>Record Details</legend>
+          <p class="field-help">Use this ID to reference the exact saved result later.</p>
+          <p><strong>Record ID:</strong> {{ record.id }}</p>
+          <p><strong>Timestamp:</strong> {{ analysis_meta.timestamp }}</p>
+          <p><strong>Attachments:</strong> {{ analysis_meta.evidence_summary.attachments_count }}</p>
+        </fieldset>
+
+        <form method="post">
+          <fieldset class="analyst-decision-panel" aria-label="Analyst decision step">
+            <legend>Analyst Review</legend>
+            <p class="field-help">Submitting this form creates a new saved result page with your analyst decision applied.</p>
+
+            <div class="decision-presets" role="group" aria-label="Analyst quick decisions">
+              <button type="button" class="chip-button" data-decision="safe">Mark Safe</button>
+              <button type="button" class="chip-button" data-decision="spam">Mark Spam</button>
+              <button type="button" class="chip-button" data-decision="malicious">Mark Malicious</button>
+            </div>
+
+            <label for="analyst_decision">Analyst confirmation</label>
+            <select id="analyst_decision" name="analyst_decision">
+              <option value="">No override</option>
+              <option value="safe">Safe</option>
+              <option value="spam">Spam</option>
+              <option value="malicious">Malicious</option>
+            </select>
+
+            <label for="analyst_notes">Analyst notes</label>
+            <textarea id="analyst_notes" name="analyst_notes" rows="4" placeholder="Reason for decision"></textarea>
+
+            <button type="submit" class="secondary-cta">Save Reviewed Result</button>
+          </fieldset>
+        </form>
+      </section>
+
+      <section class="panel output-panel" aria-live="polite">
+        <header class="results-header">
+          <h2>Analysis Results</h2>
+          <p class="muted">Review artifacts first and record an analyst disposition.</p>
+          <a class="results-link" href="{{ url_for('records') }}" target="_blank" rel="noopener noreferrer">View Saved Records</a>
+        </header>
+
+        <div class="meta-strip">
+          <span class="meta-pill">Analyzed: {{ analysis_meta.timestamp }}</span>
+          <span class="meta-pill">Headers: {{ analysis_meta.evidence_summary.headers_count }}</span>
+          <span class="meta-pill">Attachments: {{ analysis_meta.evidence_summary.attachments_count }}</span>
+          <span class="meta-pill">URLs: {{ analysis_meta.evidence_summary.urls_count }}</span>
+          {% if analysis_meta.applied_override %}
+          <span class="meta-pill">Override: {{ analysis_meta.applied_override|upper }}</span>
+          {% endif %}
+        </div>
+
+        {% if results.analyst_decision_support is defined %}
+        <article class="analyst-card">
+          <h3>Analyst Decision Package</h3>
+          <p>
+            <strong>Analyst decision required:</strong>
+            {{ 'Yes' if results.analyst_decision_support.analyst_decision_required else 'No' }}
+          </p>
+          <p>
+            <strong>Confidence:</strong>
+            {{ results.analyst_decision_support.confidence|capitalize }}
+            ({{ results.analyst_decision_support.confidence_score }}/100)
+          </p>
+          {% if results.analyst_decision_support.evidence_snapshot is defined %}
+          <p>
+            <strong>Evidence snapshot:</strong>
+            sender domain={{ results.analyst_decision_support.evidence_snapshot.sender_domain or 'unknown' }},
+            URLs={{ results.analyst_decision_support.evidence_snapshot.urls_detected }},
+            attachments={{ results.analyst_decision_support.evidence_snapshot.attachments_detected }},
+            VT malicious total={{ results.analyst_decision_support.evidence_snapshot.vt_malicious_total }}
+          </p>
+          {% endif %}
+
+          {% if results.analyst_decision_support.rationale %}
+          <h4>Decision rationale</h4>
+          <ul>
+            {% for item in results.analyst_decision_support.rationale %}
+            <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+
+          {% if results.analyst_decision_support.blocking_indicators %}
+          <h4>Blocking indicators</h4>
+          <ul>
+            {% for item in results.analyst_decision_support.blocking_indicators %}
+            <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+
+          {% if results.analyst_decision_support.decision_actions %}
+          <h4>Decision actions</h4>
+          <ol>
+            {% for action in results.analyst_decision_support.decision_actions %}
+            <li>{{ action }}</li>
+            {% endfor %}
+          </ol>
+          {% endif %}
+        </article>
+        {% endif %}
+
+        {% if results.language_processing is defined %}
+        <article>
+          <h3>Language Processing</h3>
+          <p><strong>Subject language:</strong> {{ results.language_processing.subject.original_language }}</p>
+          <p><strong>Body language:</strong> {{ results.language_processing.body.original_language }}</p>
+          <p><strong>Translation applied:</strong> {{ 'Yes' if results.language_processing.applied_translation else 'No' }}</p>
+          {% if results.language_processing.subject.error or results.language_processing.body.error %}
+          <p class="muted">
+            {{ results.language_processing.subject.error or '' }}
+            {{ results.language_processing.body.error or '' }}
+          </p>
+          {% endif %}
+        </article>
+        {% endif %}
+
+        {% if results.analyses.sender.virustotal is defined and results.analyses.sender.virustotal.stats %}
+        <article>
+          <h3>VirusTotal Sender Domain</h3>
+          <p><strong>Domain:</strong> {{ results.analyses.sender.virustotal.domain }}</p>
+          <p>
+            <strong>Stats:</strong>
+            malicious={{ results.analyses.sender.virustotal.stats.malicious }},
+            suspicious={{ results.analyses.sender.virustotal.stats.suspicious }},
+            harmless={{ results.analyses.sender.virustotal.stats.harmless }},
+            undetected={{ results.analyses.sender.virustotal.stats.undetected }}
+          </p>
+        </article>
+        {% endif %}
+
+        {% if results.analyses.sender.domain_blacklist is defined %}
+        <article>
+          <h3>Sender Domain Blacklist Check</h3>
+          <p><strong>Source:</strong> {{ results.analyses.sender.domain_blacklist.source }}</p>
+          <p><strong>Domain:</strong> {{ results.analyses.sender.domain_blacklist.domain }}</p>
+          <p>
+            <strong>Listed:</strong>
+            {{ 'Yes' if results.analyses.sender.domain_blacklist.blacklisted else 'No' }}
+          </p>
+          {% if results.analyses.sender.domain_blacklist.blacklisted %}
+          <p>
+            <strong>Entries:</strong>
+            {{ results.analyses.sender.domain_blacklist.threat_entries }} active
+            ({{ results.analyses.sender.domain_blacklist.url_count }} total)
+          </p>
+          {% endif %}
+          {% if results.analyses.sender.domain_blacklist.error %}
+          <p class="muted">{{ results.analyses.sender.domain_blacklist.error }}</p>
+          {% endif %}
+        </article>
+        {% endif %}
+
+        {% if results.educational_report is defined %}
+        <article class="education-summary">
+          <h3>{{ results.educational_report.title }}</h3>
+          <p class="muted">{{ results.educational_report.explanation }}</p>
+          <p><strong>Assessment:</strong> {{ results.educational_report.trustworthiness|capitalize }}</p>
+        </article>
+
+        {% if results.educational_report.threats %}
+        <div class="education-grid">
+          {% for threat in results.educational_report.threats %}
+          <article class="threat-card severity-{{ threat.severity }}">
+            <p class="risk-label">{{ threat.severity|upper }}</p>
+            <h3>{{ threat.title }}</h3>
+            <p>{{ threat.description }}</p>
+          </article>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="grid">
+          <article>
+            <h3>Recommended Actions</h3>
+            <ul>
+              {% for action in results.educational_report.recommended_actions %}
+              <li>{{ action }}</li>
+              {% endfor %}
+            </ul>
+          </article>
+
+          <article>
+            <h3>Security Terms</h3>
+            {% if results.educational_report.explanation_terms %}
+            <ul>
+              {% for item in results.educational_report.explanation_terms %}
+              <li><strong>{{ item.term }}:</strong> {{ item.explanation }}</li>
+              {% endfor %}
+            </ul>
+            {% else %}
+            <p class="muted">No special security terms were highlighted for this report.</p>
+            {% endif %}
+          </article>
+        </div>
+        {% endif %}
+
+        {% if results.analyst_review is defined %}
+        <article class="analyst-card">
+          <h3>Analyst Confirmation</h3>
+          <p><strong>Decision:</strong> {{ results.analyst_review.decision|default('none')|upper }}</p>
+          {% if results.analyst_review.applied_override %}
+          <p><strong>Applied Override:</strong> {{ results.analyst_review.applied_override|upper }}</p>
+          {% endif %}
+          {% if results.analyst_review.notes %}
+          <p><strong>Notes:</strong> {{ results.analyst_review.notes }}</p>
+          {% endif %}
+        </article>
+        {% endif %}
+
+        <div class="grid">
+          <article>
+            <h3>Component Scores</h3>
+            <ul>
+              {% for name, details in results.analyses.items() %}
+              <li>
+                <span>{{ name|capitalize }}</span>
+                <strong>{{ details.risk_score if details.risk_score is defined else 0 }}/100</strong>
+              </li>
+              {% endfor %}
+            </ul>
+          </article>
+
+          <article>
+            <h3>Top Issues</h3>
+            <ul>
+              {% for name, details in results.analyses.items() %}
+                {% if details.issues is defined %}
+                  {% for issue in details.issues[:2] %}
+                  <li>{{ name|capitalize }}: {{ issue }}</li>
+                  {% endfor %}
+                {% endif %}
+              {% endfor %}
+            </ul>
+          </article>
+        </div>
+
+        {% if results.analyses.urls.urls_found is defined and results.analyses.urls.urls_found %}
+        <h3>URL Validation Details</h3>
+        <div class="url-validation-grid">
+          {% for url_item in results.analyses.urls.urls_found %}
+          <article class="url-card">
+            <p class="url-target">{{ url_item.url }}</p>
+
+            <div class="url-badge-row">
+              {% for issue in url_item.issues %}
+                {% set issue_lower = issue|lower %}
+                {% if 'spoof' in issue_lower %}
+                <span class="url-badge badge-danger">Spoofing</span>
+                {% elif 'shortener' in issue_lower %}
+                <span class="url-badge badge-warn">Shortener</span>
+                {% elif 'unencrypted' in issue_lower %}
+                <span class="url-badge badge-warn">HTTP</span>
+                {% elif '404' in issue_lower or 'not-found' in issue_lower or 'no-result' in issue_lower %}
+                <span class="url-badge badge-danger">Not Found</span>
+                {% elif 'aligned with sender domain' in issue_lower %}
+                <span class="url-badge badge-ok">Sender Match</span>
+                {% endif %}
+              {% endfor %}
+            </div>
+
+            <div class="url-actions">
+              <button type="button" class="chip-button copy-url" data-url="{{ url_item.url }}">Copy URL</button>
+              <button type="button" class="chip-button open-url" data-url="{{ url_item.url }}">Open in Sandbox Tab</button>
+            </div>
+
+            {% set ns = namespace(suspicious=false) %}
+            {% if url_item.issues %}
+              {% for issue in url_item.issues %}
+                {% set issue_lower = issue|lower %}
+                {% if '404' in issue_lower or 'not-found' in issue_lower or 'no-result' in issue_lower or 'suspicious' in issue_lower or 'spoof' in issue_lower or 'shortener' in issue_lower or 'unencrypted' in issue_lower or 'could not' in issue_lower or 'error page' in issue_lower %}
+                  {% set ns.suspicious = true %}
+                {% endif %}
+              {% endfor %}
+            {% endif %}
+            {% if url_item.ollama_page_validation is defined %}
+              {% set page_state = url_item.ollama_page_validation.page_state|default('unknown')|lower %}
+              {% if page_state in ['error_404', 'no_result', 'blocked', 'unknown'] %}
+                {% set ns.suspicious = true %}
+              {% endif %}
+              {% if page_state == 'open' and url_item.ollama_page_validation.mentions_sender_domain %}
+                {% set ns.suspicious = false %}
+              {% endif %}
+            {% endif %}
+
+            <div class="final-verdict {% if ns.suspicious %}verdict-suspicious{% else %}verdict-legit{% endif %}">
+              Final URL Verdict:
+              <strong>{% if ns.suspicious %}Suspicious{% else %}Likely Legitimate{% endif %}</strong>
+            </div>
+
+            {% if url_item.browserless is defined %}
+            <div class="url-meta-row">
+              <span class="meta-label">Browserless</span>
+              <span class="meta-value">
+                {% if url_item.browserless.error %}
+                Error: {{ url_item.browserless.error }}
+                {% else %}
+                Screenshot OK (HTTP {{ url_item.browserless.status_code }})
+                {% endif %}
+              </span>
+            </div>
+            {% if url_item.browserless.warnings %}
+            <div class="url-meta-row">
+              <span class="meta-label">Browserless Warnings</span>
+              <span class="meta-value">{{ url_item.browserless.warnings|join('; ') }}</span>
+            </div>
+            {% endif %}
+            {% if url_item.browserless.content_preview %}
+            <details>
+              <summary>Browserless Content Preview</summary>
+              <pre>{{ url_item.browserless.content_preview }}</pre>
+            </details>
+            {% endif %}
+            {% endif %}
+
+            {% if url_item.virustotal_url is defined and url_item.virustotal_url.stats %}
+            <div class="url-meta-row">
+              <span class="meta-label">VirusTotal URL</span>
+              <span class="meta-value">
+                m={{ url_item.virustotal_url.stats.malicious }}, s={{ url_item.virustotal_url.stats.suspicious }}
+              </span>
+            </div>
+            {% endif %}
+
+            {% if url_item.virustotal_domain is defined and url_item.virustotal_domain.stats %}
+            <div class="url-meta-row">
+              <span class="meta-label">VirusTotal Domain</span>
+              <span class="meta-value">
+                m={{ url_item.virustotal_domain.stats.malicious }}, s={{ url_item.virustotal_domain.stats.suspicious }}
+              </span>
+            </div>
+            {% endif %}
+
+            {% if url_item.ollama_page_validation is defined %}
+            <div class="url-meta-row">
+              <span class="meta-label">Llama Vision</span>
+              <span class="meta-badge state-{{ url_item.ollama_page_validation.page_state|default('unknown') }}">
+                {{ url_item.ollama_page_validation.page_state|default('unknown') }}
+              </span>
+            </div>
+            <div class="url-meta-row">
+              <span class="meta-label">Sender Match</span>
+              <span class="meta-value">
+                {{ 'Yes' if url_item.ollama_page_validation.mentions_sender_domain else 'No' }}
+              </span>
+            </div>
+            {% if url_item.ollama_page_validation.summary %}
+            <p class="url-summary">{{ url_item.ollama_page_validation.summary }}</p>
+            {% endif %}
+            {% endif %}
+
+            <details>
+              <summary>Technical details</summary>
+              {% if url_item.issues %}
+              <ul>
+                {% for issue in url_item.issues %}
+                <li>{{ issue }}</li>
+                {% endfor %}
+              </ul>
+              {% endif %}
+              <pre>{{ url_item | tojson(indent=2) }}</pre>
+            </details>
+          </article>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if results.analyses.attachments.detailed_analysis is defined and results.analyses.attachments.detailed_analysis %}
+        <h3>Attachment Hash Reputation (VirusTotal)</h3>
+        <div class="grid">
+          {% for item in results.analyses.attachments.detailed_analysis %}
+          {% if item.sha256 is defined %}
+          <article>
+            <p><strong>File:</strong> {{ item.file_name }}</p>
+            <p><strong>SHA-256:</strong> {{ item.sha256 }}</p>
+            {% if item.virustotal is defined and item.virustotal.stats %}
+            <p>
+              <strong>VT stats:</strong>
+              malicious={{ item.virustotal.stats.malicious }},
+              suspicious={{ item.virustotal.stats.suspicious }},
+              harmless={{ item.virustotal.stats.harmless }},
+              undetected={{ item.virustotal.stats.undetected }}
+            </p>
+            {% elif item.virustotal is defined and item.virustotal.error %}
+            <p class="muted">{{ item.virustotal.error }}</p>
+            {% endif %}
+          </article>
+          {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="export-row" role="group" aria-label="Export results">
+          <button type="button" class="secondary-button" id="export-json">Export JSON</button>
+          <button type="button" class="secondary-button" id="export-report">Export Report</button>
+          <button type="button" class="secondary-button" id="export-pdf">Export PDF</button>
+        </div>
+
+        {% if results.llama_summary %}
+        <h3>Llama 3.1 8B Summary</h3>
+        <pre id="llama-summary">{{ results.llama_summary }}</pre>
+        {% endif %}
+
+        <h3>Human Report</h3>
+        <pre id="human-report">{{ report }}</pre>
+
+        <h3>Parsed Input</h3>
+        <pre id="parsed-input">{{ payload_preview }}</pre>
+
+        <h3>Raw Output JSON</h3>
+        <pre id="raw-json-output">{{ results | tojson(indent=2) }}</pre>
+      </section>
+    </main>
+
+    <script>
+      (function () {
+        const analystDecision = document.getElementById("analyst_decision");
+        document.querySelectorAll("[data-decision]").forEach(function (button) {
+          button.addEventListener("click", function () {
+            if (!analystDecision) return;
+            analystDecision.value = button.getAttribute("data-decision") || "";
+            analystDecision.focus();
+          });
+        });
+
+        document.querySelectorAll(".copy-url").forEach(function (button) {
+          button.addEventListener("click", async function () {
+            const value = button.getAttribute("data-url") || "";
+            if (!value) return;
+            try {
+              await navigator.clipboard.writeText(value);
+              button.textContent = "Copied";
+              window.setTimeout(function () {
+                button.textContent = "Copy URL";
+              }, 1200);
+            } catch (err) {
+              button.textContent = "Copy failed";
+            }
+          });
+        });
+
+        document.querySelectorAll(".open-url").forEach(function (button) {
+          button.addEventListener("click", function () {
+            const value = button.getAttribute("data-url") || "";
+            if (!value) return;
+            const target = value.startsWith("//") ? "https:" + value : value;
+            window.open(target, "_blank", "noopener,noreferrer");
+          });
+        });
+
+        const exportJsonButton = document.getElementById("export-json");
+        const exportReportButton = document.getElementById("export-report");
+        const exportPdfButton = document.getElementById("export-pdf");
+        const rawJsonOutput = document.getElementById("raw-json-output");
+        const reportOutput = document.getElementById("human-report");
+
+        function downloadBlob(fileName, content, type) {
+          const blob = new Blob([content], { type: type });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        }
+
+        if (exportJsonButton && rawJsonOutput) {
+          exportJsonButton.addEventListener("click", function () {
+            downloadBlob("analysis-output.json", rawJsonOutput.textContent || "{}", "application/json");
+          });
+        }
+
+        if (exportReportButton && reportOutput) {
+          exportReportButton.addEventListener("click", function () {
+            downloadBlob("analysis-report.txt", reportOutput.textContent || "", "text/plain");
+          });
+        }
+
+        if (exportPdfButton) {
+          exportPdfButton.addEventListener("click", function () {
+            window.print();
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

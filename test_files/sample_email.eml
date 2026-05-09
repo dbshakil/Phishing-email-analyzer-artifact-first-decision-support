@@ -1,0 +1,17 @@
+From: alerts@phish.test
+To: victim@example.com
+Subject: Action required
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="BOUNDARY"
+
+--BOUNDARY
+Content-Type: text/plain; charset="utf-8"
+
+Please review your account at https://phish.test/verify immediately.
+
+--BOUNDARY
+Content-Type: text/plain; name="sample-note.txt"
+Content-Disposition: attachment; filename="sample-note.txt"
+
+This is an embedded attachment from the eml fixture.
+--BOUNDARY--
